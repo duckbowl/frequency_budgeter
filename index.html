@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<title>Frequency Budgeter</title>
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content="" />
+		<link rel="icon" href="icon_here.png" />
+	</head>
+	<body>
+		<h1>Frequency Budgeter</h1>
+		<p>Manage your budget per pay cycle (frequency).</p>
+		
+		<form>
+			<fieldset>
+				<legend>Upload a previously saved budget</legend>
+				<label for="file">Upload JSON file</label>
+				<input type="file" id="budget-file" name="file" accept=".json">
+			</fieldset>
+		</form>
+		<p id="status"></p>
+
+		<form>
+			<fieldset>
+				<legend>Budget period</legend>
+				<label for="budget-frequency">Set the frequency of your budget.</label>
+				<select id="budget-frequency">
+					<option value="weekly">Weekly</option>
+					<option value="fortnightly">Fortnighty</option>
+					<option value="monthly">Monthly</option>
+				</select>
+			</fieldset>
+
+			<fieldset>
+				<legend>Income</legend>
+				<label>Add your income and its frequenecy.</label>
+				<div id="income-list"></div>
+				<button type="button" id="add-income">Add Income</button>
+			</fieldset>
+
+			<fieldset>
+				<legend>Buckets</legend>
+				<label>Set the percentages of how your income is divided after exepenses.</label>
+				<div id="bucket-list"></div>
+				<button type="button" id="add-bucket">Add Bucket</button>
+			</fieldset>
+			
+			<fieldset>
+				<legend>Expenses</legend>
+				<p>Add expenses and assign them to a bucket. The money is still being deducted from your income.</p>
+				<div id="expense-list"></div>
+				<button type="button" id="add-expense">Add Exepense</button>
+			</fieldset>
+
+			<!-- defaults here, will be changed as users use the form -->
+			<section class="budget-summary">
+				<h2>Frequency: <span id="frequency-label">Fortnightly</span></h2>
+				<p>Income: <span id="income-label">$0.00</span></p>
+				<p>Expesnes: <span id="exepenses-label"></span></p>
+				<p>Remaining after expenses: <span id="remaining-label"></span></p>
+				<div id="buckets-summary"></div>
+				<p>Unallocated income: <span id="unallocated-label"></span></p>
+			</section>
+
+			<button type="submit">Generate JSON file</button>
+
+		</form>
+		
+	</body>
+	<script src="budget.js"></script>
+</html>
