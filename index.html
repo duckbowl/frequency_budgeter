@@ -10,6 +10,8 @@
 	<body>
 		<h1>Frequency Budgeter</h1>
 		<p>Manage your budget per pay!</p>
+
+		<button type="button" id="test-data">Add Test Data</button>
 		
 		<form id="budget-form">
 			<fieldset>
@@ -39,25 +41,34 @@
 			</fieldset>
 
 			<fieldset>
+				<legend>Fixed Account</legend>
+				<p>These are accounts that are funded with a fixed amount each pay. The bucket percentages below are then calculated on your <strong><em>Income</em></strong> subtracted by the <strong><em>Fixed Account</em></strong> total. You should use these for accounts that deal in totals, like a Utilities account that you know will always need a certain amount of $ stored in it (e.g. for rent/internet/power).</p>
+				<div id="fixed-account-list"></div>
+				<button type="button" id="add-fixed-account">Add fixed account</button>
+			</fieldset>
+
+			<fieldset>
+				<legend>Fixed Account Amounts</legend>
+				<p>Enter an amount, and assign it to a Fixed Account. The app will calculate the 'per-pay' amount required.</p>
+				<div id="expense-list"></div>
+				<button type="button" id="add-expense">Add Expense</button>
+			</fieldset>
+
+			<fieldset>
 				<legend>Buckets</legend>
 				<label>Set the percentages of how your income is divided after exepenses.</label>
 				<div id="bucket-list"></div>
 				<button type="button" id="add-bucket">Add Bucket</button>
 			</fieldset>
-			
-			<fieldset>
-				<legend>Expenses</legend>
-				<p>Add expenses and assign them to a bucket. The money is still being deducted from your income.</p>
-				<div id="expense-list"></div>
-				<button type="button" id="add-expense">Add Exepense</button>
-			</fieldset>
 
 			<!-- defaults here, will be changed as users use the form -->
 			<section class="budget-summary">
-				<h2>Frequency: <span id="frequency-label">Fortnightly</span></h2>
+				<h2>Budget Frequency: <span id="frequency-label">Fortnightly</span></h2>
 				<p>Income: <span id="income-label">$0.00</span></p>
-				<p>Expesnes: <span id="exepenses-label"></span></p>
-				<p>Remaining after expenses: <span id="remaining-label"></span></p>
+				<h3>Fixed Accounts</h3>
+				<div id="fixed-account-summary"></div>
+				<p>Total Fixed Account transfers: <span id="fixed-account-total">$0.00</span></p>
+				<h3>Buckets</h3>
 				<div id="buckets-summary"></div>
 				<p>Unallocated income: <span id="unallocated-label"></span></p>
 			</section>

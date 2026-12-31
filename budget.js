@@ -3,15 +3,22 @@ const status = document.getElementById("status");
 const form = document.getElementById("budget-form")
 
 const incomeList = document.getElementById("income-list");
+const fixedAccountsList = document.getElementById("fixed-account-list");
 const bucketList = document.getElementById("bucket-list");
 const expenseList = document.getElementById("expense-list");
-const budgetFrequency = document.getElementById("budget-frequency");
 
 const periodsPerYear = {
 	weekly: 52,
 	fortnightly: 26,
 	monthly: 12,
 	annually: 1
+}
+
+function addTestData() {
+	addIncomeRow({name: "testIncome", amount: "2000", frequency: "fortnightly"});
+	addFixedAccount({name: "testFixedAccount"});
+	addExpenseRow({name: "testExpense", amount: "600", frequency: "fortnightly", fixedAccount: "testFixedAccount"});
+	addBucketRow({name: "testBucket", percentage: "50"});
 }
 
 uploadInput.addEventListener("change", () => {
@@ -78,6 +85,8 @@ function createRemoveButton() {
 	button.textContent = "Remove";
 	button.addEventListener("click", () => {
 		button.closest(".row").remove();
+		refreshFixedAccountChoices();
+		updateSummary();
 	});
 	return button;
 }
@@ -88,7 +97,7 @@ function addIncomeRow(data = {}) {
 
 	row.append(
 		createLabel("Income name", createTextInput("Salary", data.name)),
-		createLabel("Amount", createAmountInput("Income amount", data.amount)),
+		createLabel("Amount", createAmountInput(data.amount)),
 		createLabel(
 			"Received",
 			createFrequencySelector(data.frequency || "fortnightly")
@@ -99,16 +108,29 @@ function addIncomeRow(data = {}) {
 	incomeList.append(row);
 }
 
+function addFixedAccount(data = {}) {
+	const row = document.createElement("div");
+	row.className = "row fixed-account-row";
+
+	const name = createTextInput("Utilities", data.name)
+	name.addEventListener("input", refreshFixedAccountChoices)
+
+	row.append(
+		name,
+		createRemoveButton()
+	);
+
+	fixedAccountsList.append(row);
+	refreshFixedAccountChoices();
+}
+
 function addBucketRow(data = {}) {
 	const row = document.createElement("div");
 	row.className = "row bucket-row";
 
-	const name = createTextInput("Utilities", data.name);
+	const name = createTextInput("Daily Expenses", data.name);
 
-	const percentage = createAmountInput(
-		"Bucket percentage",
-		data.percentage ?? 0
-	);
+	const percentage = createAmountInput(data.percentage ?? 0);
 	percentage.max = "100";
 
 	row.append(
@@ -124,23 +146,236 @@ function addExpenseRow(data = {}) {
 	const row = document.createElement("div");
 	row.className = "row expense-row";
 
+	const fixedAccountSelect = document.createElement("select");
+	fixedAccountSelect.className = "fixed-account";
+
 	row.append(
-		createLabel(
-			"Expense name", createTextInput("Rent", data.name)
-		),
-		createLabel("Amount", createAmountInput("Expense amount", data.amount)),
+		createLabel("Expense name", createTextInput("Rent", data.name)),
+		createLabel("Amount", createAmountInput(data.amount)),
 		createLabel(
 			"Frequency",
 			createFrequencySelector(data.frequency || "fortnightly")
-			),
+		),
+		createLabel("From account", fixedAccountSelect),
 		createRemoveButton()
 	);
 
 	expenseList.append(row);
+	refreshFixedAccountChoices();
+
+	if (data.fixedAccount) {
+		fixedAccountSelect.value = data.fixedAccount;
+	}
 }
 
+// BUDGET LOGIC =============================== 
+function refreshFixedAccountChoices(selectedAccount = "") {
+	const accountNames = [];
+	const accountRows =  fixedAccountsList.querySelectorAll(".fixed-account-row");
+
+	for (const row of accountRows) {
+		const nameInput = row.querySelector('input[type="text"]');
+		const name = nameInput.value.trim();
+
+		if (name !== "") {
+			accountNames.push(name);
+		}
+	}
+
+	const selects = expenseList.querySelectorAll(".fixed-account");
+
+	for (const select of selects) {
+		const previousChoice = select.value;
+
+		select.replaceChildren();
+
+		const placeholder = document.createElement("option");
+		placeholder.value = "";
+		placeholder.textContent = "Choose an account";
+		select.appendChild(placeholder);
+
+		let previousChoiceStillExists = false;
+
+		for (const name of accountNames) {
+			const option = document.createElement("option");
+			option.value = name;
+			option.textContent = name;
+			select.appendChild(option);
+
+			if (name === previousChoice) {
+				previousChoiceStillExists = true;
+			}
+		}
+
+		if (previousChoiceStillExists) {
+			select.value = previousChoice;
+		}
+	}
+}
+
+function getBudgetFrequency() {
+	const budgetFrequency = document.getElementById("budget-frequency");
+	return budgetFrequency.value;
+}
+
+function getIncomeRows() {
+	const incomes = [];
+	const rows = incomeList.querySelectorAll(".income-row");
+
+	for (const row of rows) {
+		const nameInput = row.querySelector('input[type="text"]');
+		const amountInput = row.querySelector('input[type="number"]');
+		const frequencySelect = row.querySelector('.frequency');
+
+		const name = nameInput.value.trim();
+		const amount = Number(amountInput.value);
+		const frequency = frequencySelect.value;
+
+		if (name == "") {
+			alert("Enter a name for each income source");
+		}
+
+		if (!Number.isFinite(amount) || amount < 0) {
+			alert("Enter a valid amount for ${name}.");
+		}
+
+		incomes.push({
+			name: name,
+			amount: amount,
+			frequency: frequency
+		});
+	}
+
+	return incomes;
+}
+
+function getFixedAccounts() {
+	const fixedAccounts = [];
+	const rows = fixedAccountsList.querySelectorAll(".fixed-account-row");
+
+	for (const row of rows) {
+		const nameInput = row.querySelector('input[type="text"]');
+
+		const name = nameInput.value.trim();
+
+		if (name == "") {
+			alert("Enter a name for each fixed account");
+		}
+
+		fixedAccounts.push({
+			name
+		});
+	}
+
+	return fixedAccounts;
+}
+
+function getExpenses() {
+	const expenses = [];
+	const rows = expenseList.querySelectorAll(".expense-row");
+
+	for (const row of rows) {
+		const nameInput = row.querySelector('input[type="text"]');
+		const amountInput = row.querySelector('input[type="number"]');
+		const frequencySelect = row.querySelector('.frequency');
+		const fixedAccountSelect = row.querySelector(".fixed-account");
+
+		const name = nameInput.value.trim();
+		const amount = Number(amountInput.value);
+		const frequency = frequencySelect.value;
+		const fixedAccount = fixedAccountSelect.value;
+
+		if (name == "") {
+			alert("Enter a name for each expense");
+			return;
+		}
+
+		if (!Number.isFinite(amount) || amount < 0) {
+			alert("Enter a valid amount for ${name}.");
+			return;
+		}
+
+		if (!fixedAccount) {
+			alert("Ensure you have chosen a fixed account for ${name}");
+			return;
+		}
+
+		expenses.push({
+			name: name,
+			amount: amount,
+			frequency: frequency,
+			fixedAccount:fixedAccount
+		});
+	}
+
+	return expenses;
+}
+
+function getBuckets() {
+	const buckets = [];
+	const rows = bucketList.querySelectorAll(".bucket-row");
+
+	for (const row of rows) {
+		const nameInput = row.querySelector('input[type="text"]');
+		const percentageInput = row.querySelector('input[type="number"]');
+
+		const name = nameInput.value.trim();
+		const percentage = Number(percentageInput.value);
+
+		if (name == "") {
+			alert("Enter a name for each bucket");
+			return;
+		}
+
+		if (!Number.isFinite(percentage) || percentage.amount < 0 || percentage.amount > 100) {
+			alert("Enter a valid amount for ${name}.");
+			return;
+		}
+
+		buckets.push({
+			name: name,
+			percentage: percentage
+		})
+	}
+
+	let total = 0;
+	for (const bucket in buckets) {
+		total += bucket.percentage;
+	}
+	if (total > 100)
+	{
+		alert("Bucket total can't be greater than 100");
+		return;
+	}
+
+	return buckets;
+}
+
+function getBudget() {
+	return {
+		budgetFrequency: getBudgetFrequency(),
+		incomes: getIncomeRows(),
+		fixedAccounts: getFixedAccounts(),
+		expenses: getExpenses(),
+		buckets: getBuckets()
+	};
+}
+
+// SUMMARY ===============================
+function updateSummary() {
+	const budget = getBudget();
+	console.log(budget);
+}
 
 // FORM ADDERS ===============================
+document.getElementById("test-data").addEventListener("click", () => {
+	addTestData();
+});
+
+document.getElementById("add-fixed-account").addEventListener("click", () => {
+	addFixedAccount();
+});
+
 document.getElementById("add-income").addEventListener("click", () => {
 	addIncomeRow();
 });
