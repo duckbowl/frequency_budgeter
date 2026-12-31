@@ -328,7 +328,7 @@ function getBuckets() {
 			return;
 		}
 
-		if (!Number.isFinite(percentage) || percentage.amount < 0 || percentage.amount > 100) {
+		if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
 			alert("Enter a valid amount for ${name}.");
 			return;
 		}
@@ -340,7 +340,7 @@ function getBuckets() {
 	}
 
 	let total = 0;
-	for (const bucket in buckets) {
+	for (const bucket of buckets) {
 		total += Number(bucket.percentage);
 	}
 	if (total > 100)
@@ -370,14 +370,13 @@ function convertAmountToTargetFrequency(amount, originalFrequency, targetFrequen
 
 function createSummaryElement(container, text) {
 	const p = document.createElement("p");
-	p.textContext = text;
+	p.textContent = text;
 	container.append(p);
 }
 
 function convertAmountToMoneyFormat(amount) {
-	console.log(`Amount: ${amount}`);
 	// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat
-	const numberFormat = Intl.NumberFormat("en-NZ", {style: "currency", currency: "NZD"});
+	const numberFormat = Intl.NumberFormat(undefined, {style: "currency", currency: "NZD"});
 	const convertedAmount = numberFormat.format(amount);
 	return convertedAmount;
 }
@@ -387,11 +386,59 @@ function updateSummary() {
 	const targetFrequency = budget.budgetFrequency;
 
 	let incomeTotal = 0;
-	budget.incomes.forEach((income) => {
+	for (const income of budget.incomes) {
 		incomeTotal += convertAmountToTargetFrequency(
 			income.amount, income.frequency, targetFrequency
-		)
-	});
+		);
+	}
+
+	let fixedAccountTotals = new Map();
+	for (const fixedAccount of budget.fixedAccounts) {
+		fixedAccountTotals.set(fixedAccount.name, 0);
+	}
+
+	for (const expense of budget.expenses) {
+		const convertedExpense = 
+			convertAmountToTargetFrequency(
+				expense.amount, 
+				expense.frequency, 
+				targetFrequency
+			);
+		
+		let currentValue = fixedAccountTotals.get(expense.fixedAccount);
+		fixedAccountTotals.set(
+			expense.fixedAccount,
+			currentValue + convertedExpense);
+	}
+
+	let fixedAccountTotal = 0;
+	for (const [key, value] of fixedAccountTotals){
+		fixedAccountTotal += value;
+	}
+
+	const remaining = incomeTotal - fixedAccountTotal;
+
+	const fixedAccountSummary = document.getElementById("fixed-account-summary");
+	fixedAccountSummary.replaceChildren();
+
+	for (const [name, amount] of fixedAccountTotals) {
+		createSummaryElement(fixedAccountSummary, `${name}: ${convertAmountToMoneyFormat(amount)} per pay.`)
+	}
+
+	const bucketsSummary = document.getElementById("buckets-summary");
+	bucketsSummary.replaceChildren();
+
+	let allocated = 0;
+	for (const bucket of budget.buckets) {
+		const amount = remaining * bucket.percentage / 100;
+		allocated += amount;
+		createSummaryElement(
+			bucketsSummary,
+			`${bucket.name} (${bucket.percentage}%): ${convertAmountToMoneyFormat(amount)} per pay`
+		);
+	}
+
+	document.getElementById("unallocated-label").textContent = convertAmountToMoneyFormat(remaining - allocated);
 
 	document.getElementById("income-label").textContent = convertAmountToMoneyFormat(incomeTotal);
 }
