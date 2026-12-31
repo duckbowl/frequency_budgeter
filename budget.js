@@ -16,10 +16,23 @@ const periodsPerYear = {
 }
 
 function addTestData() {
-	addIncomeRow({name: "testIncome", amount: "2000", frequency: "fortnightly"});
-	addFixedAccount({name: "testFixedAccount"});
-	addExpenseRow({name: "testExpense", amount: "600", frequency: "fortnightly", fixedAccount: "testFixedAccount"});
-	addBucketRow({name: "testBucket", percentage: "50"});
+	budgetFrequency.value = "fortnightly";
+	addIncomeRow({name: "Salary", amount: "2200", frequency: "fortnightly"});
+
+	addFixedAccount({name: "Rent"});
+	addFixedAccount({name: "Utilities"});
+
+	addExpenseRow({name: "Rent", amount: "650", frequency: "fortnightly", fixedAccount: "Rent"});
+	addExpenseRow({name: "Internet", amount: "100", frequency: "monthly", fixedAccount: "Utilities"});
+	addExpenseRow({name: "Power", amount: "180", frequency: "monthly", fixedAccount: "Utilities"});
+	addExpenseRow({name: "Phone", amount: "40", frequency: "monthly", fixedAccount: "Utilities"});
+
+	addBucketRow({name: "Daily Expenses", percentage: "60"});
+	addBucketRow({name: "Splurge", percentage: "10"});
+	addBucketRow({name: "Fire Extinguisher", percentage: "20"});
+	addBucketRow({name: "Smile", percentage: "10"});
+	refreshFixedAccountChoices();
+	updateSummary();
 }
 
 uploadInput.addEventListener("change", () => {
@@ -381,9 +394,33 @@ function convertAmountToMoneyFormat(amount) {
 	return convertedAmount;
 }
 
+let budgetSummaryFrequencyLabel = document.getElementById("frequency-label");
+
+function updateFrequencyLabel(targetFrequency) {
+	let frequency = "";
+
+	switch (targetFrequency) {
+	case "weekly":
+		frequency = "Weekly";
+		break;
+	case "fortnightly":
+		frequency = "Fortnightly";
+		break;
+	case "monthly":
+		frequency = "Monthly";
+		break;
+	default:
+		"_";
+	}
+
+	budgetSummaryFrequencyLabel.textContent = frequency;
+}
+
 function updateSummary() {
 	const budget = getBudget();
 	const targetFrequency = budget.budgetFrequency;
+
+	updateFrequencyLabel(targetFrequency)
 
 	let incomeTotal = 0;
 	for (const income of budget.incomes) {
@@ -467,3 +504,23 @@ document.getElementById("add-expense").addEventListener("click", () => {
 form.addEventListener("input", updateSummary);
 form.addEventListener("change", updateSummary);
 budgetFrequency.addEventListener("change", updateSummary);
+
+// SITE THEME ===============================
+const site = document.body;
+const themeButton = document.getElementById("change-site-theme");
+
+themeButton.addEventListener("click", () => {
+	let isLightTheme = false;
+
+	if (site.classList.contains("light")) {
+		site.classList.remove("light", "adaptive");
+		site.classList.add("dark");
+	}
+	else if (site.classList.contains("dark")) {
+		site.classList.remove("dark", "adaptive");
+		site.classList.add("light");
+	}
+	else {
+		site.classList.add("dark");
+	}
+});
