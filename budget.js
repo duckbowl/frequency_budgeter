@@ -451,6 +451,10 @@ function updateSummary() {
 	const fixedAccountSummary = document.getElementById("fixed-account-summary");
 	fixedAccountSummary.replaceChildren();
 
+	const fixedAccountTotalLabel = document.getElementById("fixed-account-total");
+	fixedAccountTotalLabel.textContent = 
+		convertAmountToMoneyFormat(fixedAccountTotal);
+
 	for (const [name, amount] of fixedAccountTotals) {
 		createSummaryElement(fixedAccountSummary, `${name}: ${convertAmountToMoneyFormat(amount)} per pay.`)
 	}
