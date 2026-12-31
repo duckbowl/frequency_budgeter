@@ -19,8 +19,8 @@ function addTestData() {
 	budgetFrequency.value = "fortnightly";
 	addIncomeRow({name: "Salary", amount: "2200", frequency: "fortnightly"});
 
-	addFixedAccount({name: "Rent"});
-	addFixedAccount({name: "Utilities"});
+	addFixedAccountRow({name: "Rent"});
+	addFixedAccountRow({name: "Utilities"});
 
 	addExpenseRow({name: "Rent", amount: "650", frequency: "fortnightly", fixedAccount: "Rent"});
 	addExpenseRow({name: "Internet", amount: "100", frequency: "monthly", fixedAccount: "Utilities"});
@@ -34,13 +34,6 @@ function addTestData() {
 	refreshFixedAccountChoices();
 	updateSummary();
 }
-
-uploadInput.addEventListener("change", () => {
-	const file =  uploadInput.files?.[0];
-	if (!file) return;
-
-	status.textContent = "Uploaded file!";
-});
 
 // CREATORS ===============================
 
@@ -122,7 +115,7 @@ function addIncomeRow(data = {}) {
 	incomeList.append(row);
 }
 
-function addFixedAccount(data = {}) {
+function addFixedAccountRow(data = {}) {
 	const row = document.createElement("div");
 	row.className = "row fixed-account-row";
 
@@ -480,13 +473,42 @@ function updateSummary() {
 	document.getElementById("income-label").textContent = convertAmountToMoneyFormat(incomeTotal);
 }
 
+// DOWNLOAD / LOAD BUDGET FILE ===============================
+function downloadBudget(budget) {
+	const blob = new Blob([JSON.stringify(budget, null, 2], {
+		type: "application/json" 
+	});
+	const objectURL = URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = "my-budget.json";
+	link.click();
+	URL.revokeObjectURL(objectURL);
+}
+
+function loadBudget(budget) {
+	incomeList.replaceChildren();
+	fixedAccountsList.replaceChildren();
+	expenseList.replaceChildren();
+	bucketList.replaceChildren();
+
+	budgetFrequency.value = budget.budgetFrequency;
+	budget.incomes.forEach(addIncomeRow);
+	budget.fixedAccounts.forEach(addFixedAccountRow);
+	budget.expenses.forEach(addExpenseRow);
+	budget.buckets.forEach(addBucketRow);
+
+	refreshFixedAccountChoices();
+	updateSummary();
+}
+
 // FORM LISTENERS ===============================
 document.getElementById("test-data").addEventListener("click", () => {
 	addTestData();
 });
 
 document.getElementById("add-fixed-account").addEventListener("click", () => {
-	addFixedAccount();
+	addFixedAccountRow();
 });
 
 document.getElementById("add-income").addEventListener("click", () => {
@@ -504,6 +526,49 @@ document.getElementById("add-expense").addEventListener("click", () => {
 form.addEventListener("input", updateSummary);
 form.addEventListener("change", updateSummary);
 budgetFrequency.addEventListener("change", updateSummary);
+
+form.addEventListener("submit", event => {
+	event.preventDefault();
+	try {
+		downloadBudget(getBudget());
+		status.textContent = "Budget JSON file generated.";
+	} catch (error) {
+		status.textContent = error.message;
+	}
+});
+
+uploadInput.addEventListener("change", async () => {
+	let result = {error: false, messages: []};
+
+	const file =  uploadInput.files?.[0];
+	if (!file) return;
+
+	console.log(file);
+	let fileExtension = file.name.split('.').pop();
+	console.log(fileExtension);
+	if (fileExtension != "json") {
+		result.error = true;
+		result.messages.push("You did not choose a .json file.");
+	}
+
+	if (file.size > 100000) {
+		result.error = true;
+		result.messages.push("File size is too large.");
+	}
+
+	if (result.error == true) {
+		alert(`Upload failed: ${result.messages}`);
+		uploadInput.value = "";
+		return;
+	}
+
+	console.log(await file.text());
+
+	loadBudget(JSON.parse(await file.text()));
+
+
+	status.textContent = "Uploaded file!";
+});
 
 // SITE THEME ===============================
 const site = document.body;
