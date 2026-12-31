@@ -475,7 +475,7 @@ function updateSummary() {
 
 // DOWNLOAD / LOAD BUDGET FILE ===============================
 function downloadBudget(budget) {
-	const blob = new Blob([JSON.stringify(budget, null, 2], {
+	const blob = new Blob([JSON.stringify(budget, null, 2)], {
 		type: "application/json" 
 	});
 	const objectURL = URL.createObjectURL(blob);
