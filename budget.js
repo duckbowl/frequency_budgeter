@@ -6,6 +6,7 @@ const incomeList = document.getElementById("income-list");
 const fixedAccountsList = document.getElementById("fixed-account-list");
 const bucketList = document.getElementById("bucket-list");
 const expenseList = document.getElementById("expense-list");
+const budgetFrequency = document.getElementById("budget-frequency");
 
 const periodsPerYear = {
 	weekly: 52,
@@ -340,7 +341,7 @@ function getBuckets() {
 
 	let total = 0;
 	for (const bucket in buckets) {
-		total += bucket.percentage;
+		total += Number(bucket.percentage);
 	}
 	if (total > 100)
 	{
@@ -362,12 +363,40 @@ function getBudget() {
 }
 
 // SUMMARY ===============================
-function updateSummary() {
-	const budget = getBudget();
-	console.log(budget);
+function convertAmountToTargetFrequency(amount, originalFrequency, targetFrequency) {
+	const annualAmount = amount * periodsPerYear[originalFrequency];
+	return annualAmount / periodsPerYear[targetFrequency];
 }
 
-// FORM ADDERS ===============================
+function createSummaryElement(container, text) {
+	const p = document.createElement("p");
+	p.textContext = text;
+	container.append(p);
+}
+
+function convertAmountToMoneyFormat(amount) {
+	console.log(`Amount: ${amount}`);
+	// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat
+	const numberFormat = Intl.NumberFormat("en-NZ", {style: "currency", currency: "NZD"});
+	const convertedAmount = numberFormat.format(amount);
+	return convertedAmount;
+}
+
+function updateSummary() {
+	const budget = getBudget();
+	const targetFrequency = budget.budgetFrequency;
+
+	let incomeTotal = 0;
+	budget.incomes.forEach((income) => {
+		incomeTotal += convertAmountToTargetFrequency(
+			income.amount, income.frequency, targetFrequency
+		)
+	});
+
+	document.getElementById("income-label").textContent = convertAmountToMoneyFormat(incomeTotal);
+}
+
+// FORM LISTENERS ===============================
 document.getElementById("test-data").addEventListener("click", () => {
 	addTestData();
 });
@@ -387,3 +416,7 @@ document.getElementById("add-bucket").addEventListener("click", () => {
 document.getElementById("add-expense").addEventListener("click", () => {
 	addExpenseRow();
 });
+
+form.addEventListener("input", updateSummary);
+form.addEventListener("change", updateSummary);
+budgetFrequency.addEventListener("change", updateSummary);
