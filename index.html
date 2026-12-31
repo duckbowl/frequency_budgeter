@@ -6,25 +6,20 @@
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="description" content="" />
 		<link rel="icon" href="favicon.png" />
+		<link rel="stylesheet" href="styles.css" />
 	</head>
-	<body>
-		<h1>Frequency Budgeter</h1>
-		<p>Manage your budget per pay!</p>
+	<body class="site-theme">
+		<h1>Frequency Budgeter <span><button type="button" id="change-site-theme">Change Colour Theme</button></span></h1>
 
 		<button type="button" id="test-data">Add Test Data</button>
-		
-		<form>
-			<fieldset>
-				<legend>Upload a previously saved budget</legend>
-				<label for="file">Upload JSON file</label>
-				<input type="file" id="budget-file" name="file" accept=".json">
-			</fieldset>
-		</form>
+		<p>Upload a previously saved budget</p>
+		<input type="file" id="budget-file" name="file" accept=".json">
+
 		<p id="status"></p>
 
 		<form id="budget-form">
 			<fieldset>
-				<legend>Budget period</legend>
+				<legend>Budget Frequency</legend>
 				<label for="budget-frequency">Set the frequency of your budget.</label>
 				<select id="budget-frequency">
 					<option value="weekly">Weekly</option>
@@ -63,12 +58,14 @@
 
 			<!-- defaults here, will be changed as users use the form -->
 			<section class="budget-summary">
-				<h2>Budget Frequency: <span id="frequency-label">Fortnightly</span></h2>
+				<h2>Budget Summary - Frequency: <span id="frequency-label">Fortnightly</span></h2>
 				<p>Income: <span id="income-label">$0.00</span></p>
 				<h3>Fixed Accounts</h3>
+				<p>Set up automatic payments from the account that earns income into these Fixed Accounts for the amounts below.
 				<div id="fixed-account-summary"></div>
 				<p>Total Fixed Account transfers: <span id="fixed-account-total">$0.00</span></p>
 				<h3>Buckets</h3>
+				<p>The rest of your money, after the fixed accounts have been sorted (Income - Fixed Account).</p>
 				<div id="buckets-summary"></div>
 				<p>Unallocated income: <span id="unallocated-label"></span></p>
 			</section>

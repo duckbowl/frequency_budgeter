@@ -1,0 +1,30 @@
+.site-theme {
+	background: #F1F7ED;
+	color: #243E36;
+}
+
+@media (prefers-color-scheme: dark) {
+	.site-theme.adaptive {
+		background: #243E36;
+		color: #F1F7ED;
+	}
+}
+
+/* For manually changing the site theme */
+.site-theme.light {
+	background: #F1F7ED;
+	color: #243E36;
+}
+
+.site-theme.dark {
+	background: #243E36;
+	color: #F1F7ED;
+}
+
+body {
+	font-family: "Helvetica", "Arial", sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+	font-family: "Times", "Times New Roman", "Georgia", serif;
+}
