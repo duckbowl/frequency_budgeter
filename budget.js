@@ -374,10 +374,49 @@ function convertAmountToTargetFrequency(amount, originalFrequency, targetFrequen
 	return annualAmount / periodsPerYear[targetFrequency];
 }
 
-function createSummaryElement(container, text) {
-	const p = document.createElement("p");
-	p.textContent = text;
-	container.append(p);
+// function createSummaryElement(container, text) {
+// 	const p = document.createElement("p");
+// 	p.textContent = text;
+// 	container.append(p);
+// }
+
+function createSummaryTable(container, headers, rows) {
+	container.replaceChildren();
+
+	// dont display table if there is no data
+	if (rows.length == 0) {
+		return;
+	}
+
+	const table = document.createElement("table");
+	const thead = document.createElement("thead");
+	const theadRow = document.createElement("tr");
+
+	for (const header of headers) {
+		const th = document.createElement("th");
+		th.textContent = header;
+		theadRow.append(th);
+	}
+
+	thead.append(theadRow);
+	table.append(thead);
+
+	const tbody = document.createElement("tbody");
+
+	for (const row of rows) {
+		const tr = document.createElement("tr");
+
+		for (const value of row) {
+			const td = document.createElement("td");
+			td.textContent = value;
+			tr.append(td);
+		}
+
+		tbody.append(tr);
+	}
+
+	table.append(tbody);
+	container.append(table);
 }
 
 function convertAmountToMoneyFormat(amount) {
@@ -446,7 +485,13 @@ function updateSummary() {
 		fixedAccountTotal += value;
 	}
 
+	for (const [key, value] of fixedAccountTotals) {
+		fixedAccountTotals.set(key, convertAmountToMoneyFormat(value));
+	}
+
 	const remaining = incomeTotal - fixedAccountTotal;
+
+	document.getElementById("remaining-label").textContent = `${convertAmountToMoneyFormat(incomeTotal)} - ${convertAmountToMoneyFormat(fixedAccountTotal)} = ${convertAmountToMoneyFormat(remaining)}`;
 
 	const fixedAccountSummary = document.getElementById("fixed-account-summary");
 	fixedAccountSummary.replaceChildren();
@@ -455,22 +500,26 @@ function updateSummary() {
 	fixedAccountTotalLabel.textContent = 
 		convertAmountToMoneyFormat(fixedAccountTotal);
 
-	for (const [name, amount] of fixedAccountTotals) {
-		createSummaryElement(fixedAccountSummary, `${name}: ${convertAmountToMoneyFormat(amount)} per pay.`)
-	}
+	createSummaryTable(fixedAccountSummary, ["Fixed Account", "Amount"], fixedAccountTotals);
 
 	const bucketsSummary = document.getElementById("buckets-summary");
 	bucketsSummary.replaceChildren();
 
 	let allocated = 0;
+	let bucketRows = [];
+
 	for (const bucket of budget.buckets) {
 		const amount = remaining * bucket.percentage / 100;
 		allocated += amount;
-		createSummaryElement(
-			bucketsSummary,
-			`${bucket.name} (${bucket.percentage}%): ${convertAmountToMoneyFormat(amount)} per pay`
-		);
+
+		bucketRows.push([
+			bucket.name,
+			`${bucket.percentage}`,
+			`${convertAmountToMoneyFormat(amount)}`
+		]);
 	}
+
+	createSummaryTable(bucketsSummary, ["Bucket", "Percentage", "Amount"], bucketRows);
 
 	document.getElementById("income-label").textContent = convertAmountToMoneyFormat(incomeTotal);
 	document.getElementById("unallocated-label").textContent = convertAmountToMoneyFormat(remaining - allocated);	
