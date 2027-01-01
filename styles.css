@@ -28,3 +28,39 @@ body {
 h1, h2, h3, h4, h5, h6 {
 	font-family: "Times", "Times New Roman", "Georgia", serif;
 }
+
+button.button-light {
+	border: none;
+	border-radius: 2px;
+	background: #243E36;
+	color: #F1F7ED;
+	cursor: pointer;
+	padding: 5px;
+}
+
+button.button-light:hover {
+	background: #1A2D28;
+}
+
+button.button-dark {
+	border: none;
+	border-radius: 2px;
+	background: #F1F7ED;
+	color: #243E36;
+	cursor: pointer;
+	padding: 5px;
+}
+
+button.button-dark:hover {
+	background: #D8E0D2;
+}
+
+table {
+	border: 1px solid;
+	border-collapse: collapse;
+}
+
+th, td {
+	padding: 10px;
+	border: 1px solid;
+}
