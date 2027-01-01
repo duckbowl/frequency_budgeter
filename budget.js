@@ -472,9 +472,8 @@ function updateSummary() {
 		);
 	}
 
-	document.getElementById("unallocated-label").textContent = convertAmountToMoneyFormat(remaining - allocated);
-
 	document.getElementById("income-label").textContent = convertAmountToMoneyFormat(incomeTotal);
+	document.getElementById("unallocated-label").textContent = convertAmountToMoneyFormat(remaining - allocated);	
 }
 
 // DOWNLOAD / LOAD BUDGET FILE ===============================
@@ -506,7 +505,47 @@ function loadBudget(budget) {
 	updateSummary();
 }
 
-// FORM LISTENERS ===============================
+// SITE THEME ===============================
+const site = document.body;
+const themeButton = document.getElementById("change-site-theme");
+let buttons = site.getElementsByTagName("button");
+
+function setAllButtonsTheme() {
+	for (button of buttons) {
+		if (button.classList.contains("button-light"))
+		{
+			button.classList.remove("button-light");
+			button.classList.add("button-dark");
+		}
+		else if (button.classList.contains("button-dark")) {
+			button.classList.remove("button-dark");
+			button.classList.add("button-light");
+		}
+		else {
+			button.classList.add("button-dark");
+		}		
+	}
+}
+
+function updateSiteTheme() {
+	if (site.classList.contains("light")) {
+		site.classList.remove("light", "adaptive");
+		site.classList.add("dark");
+	}
+	else if (site.classList.contains("dark")) {
+		site.classList.remove("dark", "adaptive");
+		site.classList.add("light");
+	}
+	else {
+		site.classList.add("dark");
+	}
+
+	setAllButtonsTheme();
+}
+
+updateSiteTheme();
+
+// ===============================
 document.getElementById("test-data").addEventListener("click", () => {
 	addTestData();
 });
@@ -574,22 +613,4 @@ uploadInput.addEventListener("change", async () => {
 	status.textContent = "Uploaded file!";
 });
 
-// SITE THEME ===============================
-const site = document.body;
-const themeButton = document.getElementById("change-site-theme");
-
-themeButton.addEventListener("click", () => {
-	let isLightTheme = false;
-
-	if (site.classList.contains("light")) {
-		site.classList.remove("light", "adaptive");
-		site.classList.add("dark");
-	}
-	else if (site.classList.contains("dark")) {
-		site.classList.remove("dark", "adaptive");
-		site.classList.add("light");
-	}
-	else {
-		site.classList.add("dark");
-	}
-});
+themeButton.addEventListener("click", updateSiteTheme);
