@@ -6,7 +6,11 @@ const incomeList = document.getElementById("income-list");
 const fixedAccountsList = document.getElementById("fixed-account-list");
 const bucketList = document.getElementById("bucket-list");
 const expenseList = document.getElementById("expense-list");
+const budgetCheckInList = document.getElementById("budget-check-in-list");
 const budgetFrequency = document.getElementById("budget-frequency");
+
+// persist the budget check-ins
+const budgetCheckIns = [];
 
 const periodsPerYear = {
 	weekly: 52,
@@ -78,12 +82,45 @@ function createAmountInput(value = "") {
 	return input;
 }
 
+function createDateInput(value = "") {
+	const input = document.createElement("input");
+	input.type = "date";
+
+	if (value && !Number.isNaN(Date.parse(value))) {
+		input.value = value;
+		return input;
+	}
+
+	// i dont know what is happening here and javascript sucks honestly
+	// why would they make dates so stupid.
+	// I get they're hard to work with but what is wiuth this formatting?
+	// why is it so hard to just GET THE MONTH or GET THE DAY?
+	// why do I need to use .padStart with these magic numbers and strings?
+	// why would you ever pass this into production for the entire world to use?
+	// https://bobbyhadz.com/blog/javascript-get-month-and-date-in-2-digit-format
+	const date = new Date()
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
+
+	input.value = `${year}-${month}-${day}`;
+
+	return input;
+}
+
 function createLabel(text, control) {
 	const label = document.createElement("label");
 	const span = document.createElement("span");
 	span.textContent = text;
 	label.append(span, control);
 	return label;
+}
+
+function createCheckInAmountInput(kind, id, value = "") {
+	  const input = createAmountInput(value);
+	  input.dataset.kind = kind;
+	  input.dataset.id = id;
+	  return input;
 }
 
 function createRemoveButton() {
@@ -119,6 +156,12 @@ function addFixedAccountRow(data = {}) {
 	const row = document.createElement("div");
 	row.className = "row fixed-account-row";
 
+	if (data.id) {
+		row.dataset.id = data.id;
+	} else { 
+		row.dataset.id = crypto.randomUUID();
+	}
+
 	const name = createTextInput("Utilities", data.name)
 	name.addEventListener("input", refreshFixedAccountChoices)
 
@@ -134,6 +177,12 @@ function addFixedAccountRow(data = {}) {
 function addBucketRow(data = {}) {
 	const row = document.createElement("div");
 	row.className = "row bucket-row";
+
+	if (data.id) {
+		row.dataset.id = data.id;
+	} else {
+		row.dataset.id = crypto.randomUUID();
+	}
 
 	const name = createTextInput("Daily Expenses", data.name);
 
@@ -173,6 +222,57 @@ function addExpenseRow(data = {}) {
 	if (data.fixedAccount) {
 		fixedAccountSelect.value = data.fixedAccount;
 	}
+}
+
+function addBudgetCheckInRow(budget, checkIn = {}) {
+	const row = document.createElement("div");
+	row.className = "row budget-check-in-row";
+
+	row.append(
+		createLabel("Check-In Date: ", createDateInput(checkIn.date)),
+	);
+
+	console.log(budget)
+
+	for (const fixedAccount of budget.fixedAccounts) {
+		let savedAmount = "";
+
+		if (checkIn.fixedAccounts) {
+			if (checkIn.fixedAccounts[fixedAccount.id] !== undefined) {
+				savedAmount = checkIn.fixedAccounts[fixedAccount.id];
+			}
+		}
+
+		const input = createCheckInAmountInput(
+			"fixedAccount",
+			fixedAccount.id,
+			savedAmount
+		);
+
+		row.append(createLabel(`${fixedAccount.name}: `, input));
+	}
+
+	for (const bucket of budget.buckets) {
+		let savedAmount = "";
+
+		if (checkIn.buckets) {
+			if (checkIn.buckets[bucket.id] !== undefined) {
+				savedAmount = checkIn.buckets[bucket.id];
+			}
+		}
+
+		const input = createCheckInAmountInput(
+			"bucket",
+			bucket.id,
+			savedAmount
+		);
+
+		row.append(createLabel(`${bucket.name}: `, input));
+	}
+
+	row.append(createRemoveButton());
+
+	budgetCheckInList.append(row);
 }
 
 // BUDGET LOGIC =============================== 
@@ -238,14 +338,6 @@ function getIncomeRows() {
 		const amount = Number(amountInput.value);
 		const frequency = frequencySelect.value;
 
-		if (name == "") {
-			alert("Enter a name for each income source");
-		}
-
-		if (!Number.isFinite(amount) || amount < 0) {
-			alert("Enter a valid amount for ${name}.");
-		}
-
 		incomes.push({
 			name: name,
 			amount: amount,
@@ -263,14 +355,9 @@ function getFixedAccounts() {
 	for (const row of rows) {
 		const nameInput = row.querySelector('input[type="text"]');
 
-		const name = nameInput.value.trim();
-
-		if (name == "") {
-			alert("Enter a name for each fixed account");
-		}
-
 		fixedAccounts.push({
-			name
+			id: row.dataset.id,
+			name: nameInput.value
 		});
 	}
 
@@ -292,21 +379,6 @@ function getExpenses() {
 		const frequency = frequencySelect.value;
 		const fixedAccount = fixedAccountSelect.value;
 
-		if (name == "") {
-			alert("Enter a name for each expense");
-			return;
-		}
-
-		if (!Number.isFinite(amount) || amount < 0) {
-			alert("Enter a valid amount for ${name}.");
-			return;
-		}
-
-		if (!fixedAccount) {
-			alert("Ensure you have chosen a fixed account for ${name}");
-			return;
-		}
-
 		expenses.push({
 			name: name,
 			amount: amount,
@@ -326,21 +398,11 @@ function getBuckets() {
 		const nameInput = row.querySelector('input[type="text"]');
 		const percentageInput = row.querySelector('input[type="number"]');
 
-		const name = nameInput.value.trim();
 		const percentage = Number(percentageInput.value);
 
-		if (name == "") {
-			alert("Enter a name for each bucket");
-			return;
-		}
-
-		if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
-			alert("Enter a valid amount for ${name}.");
-			return;
-		}
-
 		buckets.push({
-			name: name,
+			id: row.dataset.id,
+			name: nameInput.value,
 			percentage: percentage
 		})
 	}
@@ -358,13 +420,51 @@ function getBuckets() {
 	return buckets;
 }
 
+function getBudgetCheckIns() {
+	const rows = budgetCheckInList.querySelectorAll(".budget-check-in-row");
+	const checkIns = [];
+
+	for (const row of rows) {
+		const dateInput = row.querySelector('input[type="date"]');
+
+		const checkIn = {
+			date: "",
+			fixedAccounts: {},
+			buckets: {}
+		};
+
+		if (dateInput) {
+			checkIn.date = dateInput.value;
+		}
+
+		const amountInputs = row.querySelectorAll("input[data-kind][data-id]");
+
+		for (const input of amountInputs) {
+			if (input.dataset.kind === "fixedAccount") {
+				checkIn.fixedAccounts[input.dataset.id] = input.value;
+			}
+
+			if (input.dataset.kind === "bucket") {
+				checkIn.buckets[input.dataset.id] = input.value;
+			}
+		}
+
+		checkIns.push(checkIn);
+	}
+
+	return checkIns;
+}
+
 function getBudget() {
+
+	console.log(getBudgetCheckIns());
 	return {
 		budgetFrequency: getBudgetFrequency(),
 		incomes: getIncomeRows(),
 		fixedAccounts: getFixedAccounts(),
 		expenses: getExpenses(),
-		buckets: getBuckets()
+		buckets: getBuckets(),
+		budgetCheckIns: getBudgetCheckIns(),
 	};
 }
 
@@ -500,7 +600,9 @@ function updateSummary() {
 	fixedAccountTotalLabel.textContent = 
 		convertAmountToMoneyFormat(fixedAccountTotal);
 
-	createSummaryTable(fixedAccountSummary, ["Fixed Account", "Amount"], fixedAccountTotals);
+	if (fixedAccountTotals.size > 0) {
+		createSummaryTable(fixedAccountSummary, ["Fixed Account", "Amount"], fixedAccountTotals);
+	}
 
 	const bucketsSummary = document.getElementById("buckets-summary");
 	bucketsSummary.replaceChildren();
@@ -522,7 +624,61 @@ function updateSummary() {
 	createSummaryTable(bucketsSummary, ["Bucket", "Percentage", "Amount"], bucketRows);
 
 	document.getElementById("income-label").textContent = convertAmountToMoneyFormat(incomeTotal);
-	document.getElementById("unallocated-label").textContent = convertAmountToMoneyFormat(remaining - allocated);	
+	document.getElementById("unallocated-label").textContent = convertAmountToMoneyFormat(remaining - allocated);
+
+	checkIfBudgetCheckInCanBeCreated(budget)
+}
+
+function hasValidBudget(budget) {
+	if (budget &&
+		budget.incomes.length > 0 &&
+		budget.expenses.length > 0 &&
+		budget.fixedAccounts.length > 0 &&
+		budget.buckets.length > 0) 
+	{
+		return true
+	}
+
+	return false;
+}
+
+function checkIfBudgetCheckInCanBeCreated(budget = null) {
+	const canCreateBudgetCheckIn = hasValidBudget(budget);
+	const addCheckInButton = document.getElementById("add-budget-check-in");
+
+	if (canCreateBudgetCheckIn) {
+		addCheckInButton.disabled = false;
+	} else {
+		addCheckInButton.disabled = true;
+	}
+
+	return canCreateBudgetCheckIn;
+}
+
+function addBudgetCheckIns(budget) {
+	budgetCheckInList.replaceChildren();
+
+	if (!hasValidBudget(budget)) {
+		const p = document.createElement("p");
+		p.textContent = 
+			"Fill in the budget form before adding a budget check-in.";
+		budgetCheckInList.append(p);
+	}
+
+	for (const checkIn of budgetCheckIns) {
+		addBudgetCheckInRow(budget, checkIn);
+	}
+}
+
+function clearAllData() {
+	incomeList.replaceChildren();
+	fixedAccountsList.replaceChildren();
+	bucketList.replaceChildren();
+	expenseList.replaceChildren();
+	budgetCheckInList.replaceChildren();
+
+	refreshFixedAccountChoices();
+	updateSummary();
 }
 
 // DOWNLOAD / LOAD BUDGET FILE ===============================
@@ -532,7 +688,7 @@ function downloadBudget(budget) {
 	});
 	const objectURL = URL.createObjectURL(blob);
 	const link = document.createElement("a");
-	link.href = url;
+	link.href = objectURL;
 	link.download = "my-budget.json";
 	link.click();
 	URL.revokeObjectURL(objectURL);
@@ -551,6 +707,18 @@ function loadBudget(budget) {
 	budget.buckets.forEach(addBucketRow);
 
 	refreshFixedAccountChoices();
+
+	const currentBudget = getBudget();
+	let checkIns = [];
+
+	if (budget.budgetCheckIns) {
+		checkIns = budget.budgetCheckIns;
+	}
+
+	for (const checkIn of checkIns) {
+		addBudgetCheckInRow(currentBudget, checkIn);
+	}
+	
 	updateSummary();
 }
 
@@ -595,8 +763,12 @@ function updateSiteTheme() {
 updateSiteTheme();
 
 // ===============================
-document.getElementById("test-data").addEventListener("click", () => {
+document.getElementById("template-data").addEventListener("click", () => {
 	addTestData();
+});
+
+document.getElementById("clear-data").addEventListener("click", () => {
+	clearAllData();
 });
 
 document.getElementById("add-fixed-account").addEventListener("click", () => {
@@ -615,6 +787,18 @@ document.getElementById("add-expense").addEventListener("click", () => {
 	addExpenseRow();
 });
 
+document.getElementById("add-budget-check-in").addEventListener("click", () => {
+	const budget = getBudget();
+
+	if (!hasValidBudget(budget)) {
+		return;
+	}
+
+	const checkIn = { date: "", fixedAccounts: {}, buckets: {} };
+
+	addBudgetCheckInRow(budget, checkIn);
+});
+
 form.addEventListener("input", updateSummary);
 form.addEventListener("change", updateSummary);
 budgetFrequency.addEventListener("change", updateSummary);
@@ -629,6 +813,7 @@ form.addEventListener("submit", event => {
 	}
 });
 
+// Upload a file
 uploadInput.addEventListener("change", async () => {
 	let result = {error: false, messages: []};
 
